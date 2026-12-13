@@ -152,3 +152,72 @@ body {
 		color: var(--warning-foreground);
 	}
 }
+
+/* ==========================================================================
+   ANIMATIONS & DECORATIVE UTILITIES
+   ========================================================================== */
+
+@layer utilities {
+	.fade-in {
+		animation: fadeIn var(--animate-duration, 0.7s) ease-out forwards;
+	}
+	.slide-up {
+		animation: slideUp var(--animate-duration, 0.8s) ease-out forwards;
+	}
+	.slide-in-right {
+		animation: slideInRight var(--animate-duration, 0.7s) ease-out forwards;
+	}
+}
+
+@keyframes fadeIn {
+	from {
+		opacity: 0;
+	}
+	to {
+		opacity: 1;
+	}
+}
+
+@keyframes slideUp {
+	from {
+		opacity: 0;
+		transform: translateY(22px);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+
+@keyframes slideInRight {
+	from {
+		opacity: 0;
+		transform: translateX(18px);
+	}
+	to {
+		opacity: 1;
+		transform: translateX(0);
+	}
+}
+
+@keyframes pulseSoft {
+	0%, 100% {
+		opacity: 0.5;
+	}
+	50% {
+		opacity: 0.9;
+	}
+}
+
+.animate-pulse-soft {
+	animation: pulseSoft 3s ease-in-out infinite;
+}
+
+/* Decorative gradient blobs used behind hero content */
+.blob {
+	position: absolute;
+	border-radius: 50%;
+	filter: blur(80px);
+	z-index: -1;
+	opacity: 0.6;
+}
