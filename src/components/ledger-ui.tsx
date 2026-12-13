@@ -54,10 +54,10 @@ const statusInfo: Record<EntryStatus, { label: string; style: string; icon: type
 
 export function StatusPill({ status }: { status: EntryStatus }) {
   const value = statusInfo[status];
-  const Icon = value.icon;
+  const Icon = value?.icon ?? CircleCheck;
   return (
-    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[10px] font-semibold ${value.style}`}>
-      <Icon aria-hidden="true" className="size-3" strokeWidth={2.2} />{value.label}
+    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[10px] font-semibold ${value?.style ?? ""}`}>
+      <Icon aria-hidden="true" className="size-3" strokeWidth={2.2} />{value?.label ?? "Status"}
     </span>
   );
 }

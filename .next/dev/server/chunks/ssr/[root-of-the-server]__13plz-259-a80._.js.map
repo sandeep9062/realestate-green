@@ -1,0 +1,6 @@
+{
+  "version": 3,
+  "sources": [],
+  "sections": [
+    {"offset": {"line": 3, "column": 0}, "map": {"version":3,"sources":["file:///Users/sandeepsaini/Desktop/Project-saas/real-estate-saaas/src/app/login/page.tsx"],"sourcesContent":["import { metadata } from \"next\";\n\nexport const metadata: metadata.Metadata = {\n  title: \"Sign in · ProjectLedger\",\n  description: \"Enter the ProjectLedger demo workspace\",\n  openGraph: {\n    title: \"Sign in · ProjectLedger\",\n    description: \"Enter the ProjectLedger demo workspace\",\n    type: \"website\",\n  },\n  tweets: {\n    card: \"summary_large_image\",\n  },\n};\n\nexport default function LoginPage() {\n  return (\n    <div className=\"flex min-h-screen items-center justify-center bg-background\">\n      <img\n        src=\"https://cdn.gpteng.co/blank-app-v1.svg\"\n        alt=\"Your app will live here!\"\n        className=\"max-w-full\"\n      />\n    </div>\n  );\n}"],"names":["metadata","title","description","openGraph","type","tweets","card","LoginPage","className","src","alt"],"mappings":";;;;;;;;AAEO,MAAMA,WAA8B;IACzCC,OAAO;IACPC,aAAa;IACbC,WAAW;QACTF,OAAO;QACPC,aAAa;QACbE,MAAM;IACR;IACAC,QAAQ;QACNC,MAAM;IACR;AACF;AAEe,SAASC;IACtB,qBACE,8OAAC;QAAIC,WAAU;kBACb,cAAA,8OAAC;YACCC,KAAI;YACJC,KAAI;YACJF,WAAU;;;;;;;;;;;AAIlB"}}]
+}

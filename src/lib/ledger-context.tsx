@@ -28,15 +28,15 @@ const LedgerContext = createContext<LedgerContextValue | null>(null);
 export function LedgerProvider({ children }: { children: ReactNode }) {
   const [role, setRole] = useState<DemoRole>("Developer");
   const [selectedProjectId, setSelectedProjectId] = useState(DEMO_PROJECTS[0]?.id ?? "");
-  const [entries, setEntries] = useState<LedgerEntry[]>(() => [...DEMO_ENTRIES]);
-  const [projects, setProjects] = useState<LedgerProject[]>(() => [...DEMO_PROJECTS]);
-  const [activity, setActivity] = useState<ActivityRecord[]>(() => [...INITIAL_ACTIVITY]);
+  const [entries, setEntries] = useState<LedgerEntry[]>(() => [...DEMO_ENTRIES] as LedgerEntry[]);
+  const [projects, setProjects] = useState<LedgerProject[]>(() => [...DEMO_PROJECTS] as LedgerProject[]);
+  const [activity, setActivity] = useState<ActivityRecord[]>(() => [...INITIAL_ACTIVITY] as ActivityRecord[]);
 
   const logAction = (projectId: string, action: string, detail: string) => {
     const record: ActivityRecord = {
       id: `activity-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       projectId,
-      actor: role === "CA" ? "Demo CA" : role === "Auditor" ? "Demo Auditor" : "Demo Developer",
+      actor: role === "CA" ? "CA" : role === "Auditor" ? "Auditor" : "Developer",
       action,
       detail,
       date: new Date().toISOString(),
@@ -48,13 +48,13 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
     const target = entries.find((entry) => entry.id === entryId);
     if (!target) return;
     setEntries((current) => current.map((entry) => entry.id === entryId ? { ...entry, ...update } : entry));
-    logAction(target.projectId, action, `${target.reference} · ${target.description}`);
+    logAction(target.projectId ?? "", action, `${target.reference ?? ""} · ${target.description}`);
   };
 
   const bulkConfirm = (entryIds: string[]) => {
     const chosen = new Set(entryIds);
-    setEntries((current) => current.map((entry) => chosen.has(entry.id) && entry.status === "suggested"
-      ? { ...entry, status: "confirmed" }
+    setEntries((current: LedgerEntry[]) => current.map((entry) => chosen.has(entry.id) && entry.status === "suggested"
+      ? { ...entry, status: "confirmed" } as LedgerEntry
       : entry));
     if (entryIds.length > 0) logAction(selectedProjectId, "Confirmed suggested matches", `${entryIds.length} bank entries`);
   };

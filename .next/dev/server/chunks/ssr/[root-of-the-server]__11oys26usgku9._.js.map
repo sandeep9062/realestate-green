@@ -1,0 +1,6 @@
+{
+  "version": 3,
+  "sources": [],
+  "sections": [
+    {"offset": {"line": 3, "column": 0}, "map": {"version":3,"sources":["file:///Users/sandeepsaini/Desktop/Project-saas/real-estate-saaas/src/app/(root)/page.tsx"],"sourcesContent":["import { metadata } from \"next\";\n\nexport const metadata: metadata.Metadata = {\n  title: \"ProjectLedger\",\n  description: \"Real Estate SaaS Platform\",\n};\n\nexport default function HomePage() {\n  return (\n    <div className=\"min-h-screen flex items-center justify-center\">\n      <h1 className=\"text-3xl font-bold\">Welcome to ProjectLedger</h1>\n    </div>\n  );\n}"],"names":["metadata","title","description","HomePage","className"],"mappings":";;;;;;;;AAEO,MAAMA,WAA8B;IACzCC,OAAO;IACPC,aAAa;AACf;AAEe,SAASC;IACtB,qBACE,8OAAC;QAAIC,WAAU;kBACb,cAAA,8OAAC;YAAGA,WAAU;sBAAqB;;;;;;;;;;;AAGzC"}}]
+}

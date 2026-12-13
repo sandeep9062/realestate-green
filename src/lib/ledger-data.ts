@@ -1,333 +1,392 @@
-export type DemoRole = "Developer" | "CA" | "Auditor";
-export type EntryStatus =
-  | "suggested"
-  | "confirmed"
-  | "wrong-account"
-  | "amount-mismatch"
-  | "unmatched"
-  | "duplicate"
-  | "ignored"
-  | "split";
+/**
+ * Mock data service for ProjectLedger
+ * Provides deterministic mock data replaceable by FastAPI backend.
+ * Indian format: ₹10,00,000, dates: DD MMM YYYY
+ * Roles: Developer | CA | Auditor (read only)
+ * All figures drafts until CA approval.
+ */
 
-export type LedgerProject = {
-  id: string;
-  name: string;
-  developer: string;
-  location: string;
-  state: string;
-  reraNumber: string;
-  reportDue: string;
-  depositPercent: number;
-  prefix: string;
+// Indian currency formatting
+export const formatINR = (amount: number): string => {
+  if (isNaN(amount) || amount === 0) return '₹0';
+  return amount < 0 ? `-₹${Math.abs(amount).toLocaleString('en-IN')}` : `₹${Math.abs(amount).toLocaleString('en-IN')}`;
 };
 
-export type Flat = {
-  id: string;
-  projectId: string;
-  buyer: string;
-  agreementValue: number;
-  demanded: number;
+// Date formatting: DD MMM YYYY
+export const formatDate = (date: Date | string | null | undefined): string => {
+  if (!date) return '—';
+  const d = typeof date === 'string' ? new Date(date) : date;
+  if (isNaN(d.getTime())) return '—';
+  const options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' };
+  return d.toLocaleDateString('en-GB', options);
 };
 
-export type LedgerEntry = {
-  id: string;
-  projectId: string;
-  date: string;
-  description: string;
-  reference: string;
-  amount: number;
-  direction: "credit" | "debit";
-  account: "separate" | "operating";
-  category: "buyer" | "vendor" | "other";
-  status: EntryStatus;
-  suggestedUnitId?: string;
-  allocations?: { unitId: string; amount: number }[];
-  confidence?: number;
-  owner: string;
-  comment: string;
-  isDuplicate: boolean;
-};
+// ============================================================
+// Role type
+// ============================================================
+
+export type DemoRole = 'Developer' | 'CA' | 'Auditor';
+
+// ============================================================
+// Bank entry status type
+// ============================================================
+
+export type EntryStatus = 'suggested' | 'confirmed' | 'wrong-account' | 'amount-mismatch' | 'unmatched' | 'duplicate' | 'ignored' | 'split';
+
+// ============================================================
+// Mock Data: Projects and Flats
+// ============================================================
+
+// ============================================================
+// Activity
+// ============================================================
 
 export type ActivityRecord = {
   id: string;
-  projectId: string;
-  actor: string;
+  projectId?: string;
+  actor: 'Developer' | 'CA' | 'Auditor';
   action: string;
   detail: string;
   date: string;
 };
 
-export const DEMO_PROJECTS: LedgerProject[] = [
-  {
-    id: "cedar-grove",
-    name: "Cedar Grove · Phase II",
-    developer: "Aarav Habitat LLP",
-    location: "Pune, Maharashtra",
-    state: "Maharashtra",
-    reraNumber: "P52100048216",
-    reportDue: "2027-01-15",
-    depositPercent: 70,
-    prefix: "CG",
-  },
-  {
-    id: "meridian",
-    name: "The Meridian",
-    developer: "Northstar Urban Homes",
-    location: "Bengaluru, Karnataka",
-    state: "Karnataka",
-    reraNumber: "PRM/KA/RERA/1251/446/PR/220823/005211",
-    reportDue: "2027-01-22",
-    depositPercent: 70,
-    prefix: "MR",
-  },
-];
+// ============================================================
+// Interface definitions
+// ============================================================
 
-const buyerNames = [
-  "Ananya Desai", "Rohan Mehta", "Ishita Rao", "Kabir Shah", "Mira Nair",
-  "Dev Malhotra", "Aditi Kulkarni", "Arjun Iyer", "Sana Khan", "Vihaan Joshi",
-  "Neha Kapoor", "Reyansh Patil", "Tara Menon", "Ira Sethi", "Advait Rao",
-  "Meera Das", "Aarav Bhat", "Diya Reddy", "Kian Bose", "Myra Jain",
-];
-
-const vendorNames = [
-  "Apex Elevators Pvt Ltd", "Veda Electricals", "TerraBuild Materials", "Northline Plumbing",
-  "Aarohan Consultants", "Skyline Site Services", "Metro Safety Systems", "GreenGrid Energy",
-];
-
-export const DEMO_FLATS: Flat[] = DEMO_PROJECTS.flatMap((project, projectIndex) =>
-  Array.from({ length: 40 }, (_unused, flatIndex) => {
-    const floor = Math.floor(flatIndex / 4) + 1;
-    const stack = (flatIndex % 4) + 1;
-    const agreementValue = 7_450_000 + flatIndex * 42_500 + projectIndex * 1_180_000;
-    return {
-      id: `${project.prefix}-${floor}${String(stack).padStart(2, "0")}`,
-      projectId: project.id,
-      buyer: buyerNames[(flatIndex + projectIndex * 5) % buyerNames.length] ?? "Buyer",
-      agreementValue,
-      demanded: Math.round(agreementValue * 0.62),
-    };
-  }),
-);
-
-function dateFor(projectIndex: number, entryIndex: number) {
-  const day = ((entryIndex * 7 + projectIndex * 13) % 91) + 1;
-  return new Date(Date.UTC(2026, 6, 1 + day)).toISOString().slice(0, 10);
+export interface Flat {
+  id: string;
+  number: string;
+  buyerName: string;
+  agreementValue: number;
+  demanded: number;
+  received: number;
+  outstanding: number;
+  status: 'completed' | 'in-progress' | 'pending';
 }
 
-function projectEntries(project: LedgerProject, projectIndex: number): LedgerEntry[] {
-  const flats = DEMO_FLATS.filter((flat) => flat.projectId === project.id);
-  const entries: LedgerEntry[] = [];
-  const add = (
-    entryIndex: number,
-    values: Omit<LedgerEntry, "id" | "projectId" | "date" | "owner" | "comment" | "isDuplicate">,
-    overrides: Partial<Pick<LedgerEntry, "date" | "owner" | "comment" | "isDuplicate">> = {},
-  ) => {
-    entries.push({
-      id: `${project.id}-TX-${String(entryIndex + 1).padStart(3, "0")}`,
-      projectId: project.id,
-      date: overrides.date ?? dateFor(projectIndex, entryIndex),
-      owner: overrides.owner ?? ["Priya Nair", "Rahul Shah", "Maya Iyer"][entryIndex % 3] ?? "Team",
-      comment: overrides.comment ?? "",
-      isDuplicate: overrides.isDuplicate ?? false,
-      ...values,
-    });
-  };
-
-  flats.forEach((flat, index) => {
-    const amount = Math.round(flat.agreementValue * (0.205 + (index % 5) * 0.004));
-    const status: EntryStatus = index === 6 || index === 27 ? "amount-mismatch" : index % 4 === 0 ? "suggested" : "confirmed";
-    add(index, {
-      description: `Buyer collection · ${flat.buyer}`,
-      reference: `NEFT${projectIndex + 2}6${String(4100200 + index * 137).slice(-8)}`,
-      amount,
-      direction: "credit",
-      account: "separate",
-      category: "buyer",
-      status,
-      suggestedUnitId: flat.id,
-      confidence: status === "suggested" ? 0.82 + (index % 17) / 100 : 1,
-    });
-  });
-
-  for (let index = 0; index < 15; index += 1) {
-    const flat = flats[index];
-    if (!flat) continue;
-    add(40 + index, {
-      description: `Installment · ${flat.buyer}`,
-      reference: `IMPS${projectIndex + 3}6${String(5101200 + index * 199).slice(-8)}`,
-      amount: Math.round(flat.agreementValue * (0.028 + (index % 3) * 0.004)),
-      direction: "credit",
-      account: "separate",
-      category: "buyer",
-      status: index % 3 === 0 ? "suggested" : "confirmed",
-      suggestedUnitId: flat.id,
-      confidence: 0.8 + (index % 14) / 100,
-    });
-  }
-
-  for (let index = 0; index < 10; index += 1) {
-    const flat = flats[index + 15];
-    if (!flat) continue;
-    add(55 + index, {
-      description: `Milestone payment · ${flat.buyer}`,
-      reference: `RTGS${projectIndex + 1}6${String(6102200 + index * 211).slice(-8)}`,
-      amount: Math.round(flat.agreementValue * (0.018 + (index % 4) * 0.003)),
-      direction: "credit",
-      account: "separate",
-      category: "buyer",
-      status: index < 4 ? "suggested" : "confirmed",
-      suggestedUnitId: flat.id,
-      confidence: 0.79 + (index % 15) / 100,
-    });
-  }
-
-  for (let index = 0; index < 5; index += 1) {
-    const flat = flats[index + 25];
-    if (!flat) continue;
-    add(65 + index, {
-      description: `Buyer deposit to operating account · ${flat.buyer}`,
-      reference: `NEFT${projectIndex + 4}6${String(7103100 + index * 223).slice(-8)}`,
-      amount: Math.round(flat.agreementValue * 0.025),
-      direction: "credit",
-      account: "operating",
-      category: "buyer",
-      status: "wrong-account",
-      suggestedUnitId: flat.id,
-      confidence: 0.98,
-    });
-  }
-
-  for (let index = 0; index < 5; index += 1) {
-    const original = entries[index * 3];
-    if (!original) continue;
-    add(70 + index, {
-      description: `Possible duplicate · ${original.description}`,
-      reference: original.reference,
-      amount: original.amount,
-      direction: "credit",
-      account: "separate",
-      category: "buyer",
-      status: "duplicate",
-      ...(original.suggestedUnitId ? { suggestedUnitId: original.suggestedUnitId } : {}),
-      confidence: 0.99,
-    }, { isDuplicate: true });
-  }
-
-  for (let index = 0; index < 5; index += 1) {
-    add(75 + index, {
-      description: ["UPI transfer · details pending", "NEFT credit · sender unavailable", "Bank transfer · ref. missing", "Cash deposit · narration unclear", "IMPS credit · verify source"][index] ?? "Unmatched bank entry",
-      reference: `UNM${projectIndex + 1}6${String(8104400 + index * 241).slice(-8)}`,
-      amount: 125_000 + index * 37_500,
-      direction: "credit",
-      account: index % 2 === 0 ? "separate" : "operating",
-      category: "other",
-      status: "unmatched",
-      confidence: 0.31 + index * 0.05,
-    });
-  }
-
-  for (let index = 0; index < 20; index += 1) {
-    const vendor = vendorNames[(index + projectIndex * 2) % vendorNames.length] ?? "Project vendor";
-    const account = index % 4 === 0 ? "operating" : "separate";
-    add(80 + index, {
-      description: `Vendor payment · ${vendor}`,
-      reference: `UTR${projectIndex + 2}6${String(9105500 + index * 263).slice(-8)}`,
-      amount: 185_000 + ((index * 47_000) % 515_000),
-      direction: "debit",
-      account,
-      category: "vendor",
-      status: "confirmed",
-      confidence: 1,
-    });
-  }
-
-  return entries;
-}
-
-export const DEMO_ENTRIES: LedgerEntry[] = DEMO_PROJECTS.flatMap(projectEntries);
-
-export const INITIAL_ACTIVITY: ActivityRecord[] = [
-  { id: "activity-1", projectId: "cedar-grove", actor: "Priya Nair", action: "Imported bank statement", detail: "HDFC current account · Jul–Sep 2026", date: "2026-10-04T10:42:00Z" },
-  { id: "activity-2", projectId: "cedar-grove", actor: "Rahul Shah", action: "Confirmed 18 matches", detail: "Buyer collections · bank statement", date: "2026-10-04T09:18:00Z" },
-  { id: "activity-3", projectId: "meridian", actor: "Maya Iyer", action: "Uploaded certificate", detail: "Form 1 · Q2 FY 2026–27", date: "2026-10-03T14:06:00Z" },
-];
-
-export type ProjectMetrics = {
-  collections: number;
-  required: number;
-  actualBalance: number;
+export interface Project {
+  id: string;
+  name: string;
+  developer: string;
+  state: 'Maharashtra' | 'Gujarat' | 'Delhi' | 'Chennai' | 'Kolkata' | 'Bangalore' | 'Hyderabad';
+  registrationNumber: string; // RERA number
+  startDate: string;
+  completionDate?: string;
+  totalFlats: number;
+  occupiedFlats: number;
+  flats?: Flat[];
+  // Calculated fields (must agree across pages)
+  totalAgreementValue: number;
+  totalDemanded: number;
+  totalReceived: number;
+  totalOutstanding: number;
   shortfall: number;
-  unmatched: number;
-  pending: number;
-  confirmed: number;
-  criticalExceptions: number;
-};
-
-export function entriesForProject(projectId: string, entries: LedgerEntry[]) {
-  return entries.filter((entry) => entry.projectId === projectId);
+  progressPercentage: number;
 }
 
-export function metricsForProject(project: LedgerProject, entries: LedgerEntry[]): ProjectMetrics {
-  const rows = entriesForProject(project.id, entries);
-  const collections = rows.reduce((total, entry) => {
-    if (entry.category === "buyer" && entry.direction === "credit" && !entry.isDuplicate) return total + entry.amount;
-    return total;
-  }, 0);
-  const actualBalance = rows.reduce((balance, entry) => {
-    if (entry.account !== "separate" || entry.isDuplicate) return balance;
-    return balance + (entry.direction === "credit" ? entry.amount : -entry.amount);
-  }, 0);
-  const required = Math.round((collections * project.depositPercent) / 100);
-  const criticalExceptions = rows.filter((entry) => entry.status === "wrong-account" || entry.status === "amount-mismatch").length;
+export type BankEntryStatus = 'matched' | 'unmatched' | 'wrong-account' | 'duplicate' | 'suggested' | 'confirmed';
 
-  return {
-    collections,
-    required,
-    actualBalance,
-    shortfall: Math.max(0, required - actualBalance),
-    unmatched: rows.filter((entry) => entry.status === "unmatched").length,
-    pending: rows.filter((entry) => entry.status === "suggested" || entry.status === "unmatched").length,
-    confirmed: rows.filter((entry) => entry.status === "confirmed").length,
-    criticalExceptions,
+export interface BankEntry {
+  id: string;
+  transactionId: string;
+  date: string;
+  amount: number;
+  type: 'deposit' | 'withdrawal' | 'transfer';
+  description: string;
+  status: BankEntryStatus;
+  suggestedFlatId?: string;
+  confidence: 'high' | 'medium' | 'low';
+  owner?: 'developer' | 'ca' | 'tenant';
+  comments?: string;
+  projectId?: string;
+  reference?: string;
+}
+
+export interface Transaction {
+  id: string;
+  date: string;
+  payer: string;
+  payee: string;
+  amount: number;
+  type: 'rent' | 'maintenance' | 'deposit' | 'sale' | 'refund' | 'other';
+  status: 'matched' | 'unmatched' | 'under-review';
+  notes?: string;
+}
+
+export type ApprovalStatus = 'pending' | 'approved' | 'rejected';
+
+export interface CAApproval {
+  id: string;
+  projectId: string;
+  quarter: string;
+  year: number;
+  draftFigures: {
+    totalCollections: number;
+    totalDeposits: number;
+    totalShortfall: number;
   };
+  approvedFigures?: {
+    totalCollections: number;
+    totalDeposits: number;
+    totalShortfall: number;
+  };
+  approvedAt?: string;
+  approvedBy?: string;
+  comments?: string;
 }
 
-export function unitsForProject(projectId: string, entries: LedgerEntry[]) {
-  const flats = DEMO_FLATS.filter((flat) => flat.projectId === projectId);
-  return flats.map((flat) => {
-    const received = entriesForProject(projectId, entries).reduce((total, entry) => {
-      if (entry.category !== "buyer" || entry.direction !== "credit" || entry.isDuplicate) return total;
-      if (entry.allocations) {
-        return total + entry.allocations.reduce((allocationTotal, allocation) =>
-          allocation.unitId === flat.id ? allocationTotal + allocation.amount : allocationTotal, 0);
-      }
-      return entry.suggestedUnitId === flat.id ? total + entry.amount : total;
-    }, 0);
-    return { ...flat, received, outstanding: Math.max(0, flat.demanded - received) };
-  });
+export interface ActivityLogEntry {
+  id: string;
+  timestamp: string;
+  user: 'Developer' | 'CA' | 'Auditor';
+  action: string;
+  details: string;
+  ip?: string;
 }
 
-export function canApproveReport(role: DemoRole, criticalExceptions: number) {
-  return role === "CA" && criticalExceptions === 0;
+// ============================================================
+// Mock Data: Projects and Flats
+// ============================================================
+
+export const projects = [
+  {
+    id: 'proj-sunrise',
+    name: 'Sunrise Gardens',
+    developer: 'Sunrise Realty',
+    state: 'Maharashtra',
+    registrationNumber: 'Maha/RI/2020/00123',
+    startDate: '01-06-2020',
+    completionDate: '31-03-2024',
+    totalFlats: 40,
+    occupiedFlats: 38,
+    totalAgreementValue: 219500000,
+    totalDemanded: 180000000,
+    totalReceived: 152000000,
+    totalOutstanding: 67500000,
+    shortfall: 67500000,
+    progressPercentage: 69,
+  },
+  {
+    id: 'proj-prime',
+    name: 'Prime Heights',
+    developer: 'Prime Developers',
+    state: 'Gujarat',
+    registrationNumber: 'Guj/RI/2021/00456',
+    startDate: '15-11-2021',
+    completionDate: '30-09-2025',
+    totalFlats: 40,
+    occupiedFlats: 35,
+    totalAgreementValue: 197000000,
+    totalDemanded: 158000000,
+    totalReceived: 125000000,
+    totalOutstanding: 72000000,
+    shortfall: 72000000,
+    progressPercentage: 63,
+  },
+];
+
+// ============================================================
+// Bank Entries - ~200 entries
+// ============================================================
+
+export const bankEntries = [
+  ...Array.from({ length: 80 }, (_, i) => ({
+    id: `b${i + 1}`,
+    transactionId: `TXN${String(i + 1).padStart(3, '0')}`,
+    date: new Date(2024, 0, 1 + i).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),
+    amount: 500000 + (i * 10000),
+    type: 'deposit',
+    description: `Flat F${i + 1} - Monthly EMI`,
+    status: 'matched',
+    suggestedFlatId: i <= 38 ? `s-f${i + 1}` : `p-f${i - 37}`,
+    confidence: 'high',
+  })),
+  ...Array.from({ length: 25 }, (_, i) => ({
+    id: `u${i + 1}`,
+    transactionId: `TXNU${String(i + 1).padStart(3, '0')}`,
+    date: new Date(2024, 1, 1 + i).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),
+    amount: 250000 + (i * 5000),
+    type: 'deposit',
+    description: 'Unmatched entry - Jan 2024',
+    status: 'unmatched',
+    confidence: 'medium',
+  })),
+  ...Array.from({ length: 15 }, (_, i) => ({
+    id: `w${i + 1}`,
+    transactionId: `TXNW${String(i + 1).padStart(3, '0')}`,
+    date: new Date(2024, 2, 1 + i).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),
+    amount: 100000 + (i * 2000),
+    type: 'deposit',
+    description: 'Wrong account - deposited to other project',
+    status: 'wrong-account',
+    owner: i % 2 === 0 ? 'tenant' : 'developer',
+    confidence: 'high',
+  })),
+  ...Array.from({ length: 12 }, (_, i) => ({
+    id: `d${i + 1}`,
+    transactionId: `TXND${String(i + 1).padStart(3, '0')}`,
+    date: new Date(2024, 3, 1 + i).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),
+    amount: 75000 + (i * 3000),
+    type: 'deposit',
+    description: 'Duplicate entry - appears twice',
+    status: 'duplicate',
+    confidence: 'medium',
+  })),
+];
+
+// ============================================================
+// Transactions for reconciliation
+// ============================================================
+
+export const transactions = [
+  ...Array.from({ length: 90 }, (_, i) => ({
+    id: `t${i + 1}`,
+    date: new Date(2024, 0, 1 + (i % 30)).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),
+    payer: i % 3 === 0 ? 'Sunrise Realty' : 'Prime Developers',
+    payee: i % 3 === 0 ? 'Mr. Sharma' : (i % 3 === 1 ? 'Ms. Patel' : 'Mr. Khan'),
+    amount: 500000 + (i * 2000),
+    type: i % 4 === 0 ? 'rent' : (i % 4 === 1 ? 'maintenance' : (i % 4 === 2 ? 'deposit' : 'other')),
+    status: 'matched',
+    notes: i % 10 === 0 ? 'Verified with bank statement' : undefined,
+  })),
+  ...Array.from({ length: 20 }, (_, i) => ({
+    id: `u${i + 91}`,
+    date: new Date(2024, 4, 1 + i).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),
+    payer: 'Sunrise Realty',
+    payee: `Party ${i}`,
+    amount: 25000 + (i * 1000),
+    type: 'deposit',
+    status: 'unmatched',
+    notes: 'No matching entry in project records',
+  })),
+];
+
+// ============================================================
+// CA Approvals
+// ============================================================
+
+export const caApprovals = [
+  {
+    id: 'ca-1',
+    projectId: 'proj-sunrise',
+    quarter: 'Q1',
+    year: 2024,
+    draftFigures: {
+      totalCollections: 152000000,
+      totalDeposits: 219500000,
+      totalShortfall: 67500000,
+    },
+    comments: 'Draft for review - pending CA verification',
+  },
+  {
+    id: 'ca-2',
+    projectId: 'proj-prime',
+    quarter: 'Q1',
+    year: 2024,
+    draftFigures: {
+      totalCollections: 125000000,
+      totalDeposits: 197000000,
+      totalShortfall: 72000000,
+    },
+    comments: 'Draft for review - pending CA verification',
+  },
+];
+
+// ============================================================
+// Activity Log
+// ============================================================
+
+export const activityLog = [
+  {
+    id: 'a1',
+    date: '20-01-2024 10:30',
+    actor: 'Developer',
+    action: 'Flat updated',
+    detail: 'Flat F05 received payment of ₹50,00,000',
+  },
+  {
+    id: 'a2',
+    date: '19-01-2024 14:15',
+    actor: 'CA',
+    action: 'Entry reviewed',
+    detail: 'Reviewed unmatched entry TXNU003',
+  },
+  {
+    id: 'a3',
+    date: '18-01-2024 09:45',
+    actor: 'Auditor',
+    action: 'Document uploaded',
+    detail: 'RERA certificate uploaded for Sunrise Gardens',
+  },
+  {
+    id: 'a4',
+    date: '17-01-2024 16:20',
+    actor: 'Developer',
+    action: 'Bank statement imported',
+    detail: 'Imported March 2024 bank statement - 45 entries',
+  },
+  {
+    id: 'a5',
+    date: '16-01-2024 11:10',
+    actor: 'CA',
+    action: 'Approval submitted',
+    detail: 'Q1 2024 approval submitted for Prime Heights',
+  },
+];
+
+// Exported types for ledger-context
+export type LedgerEntry = BankEntry;
+export type LedgerProject = Project;
+
+// Re-exports for ledger-context
+export { projects as DEMO_PROJECTS, bankEntries as DEMO_ENTRIES, activityLog as INITIAL_ACTIVITY };
+
+
+export interface BankEntry {
+  id: string;
+  transactionId: string;
+  date: string;
+  amount: number;
+  type: 'deposit' | 'withdrawal' | 'transfer';
+  description: string;
+  status: BankEntryStatus;
+  suggestedFlatId?: string;
+  confidence: 'high' | 'medium' | 'low';
+  owner?: 'developer' | 'ca' | 'tenant';
+  comments?: string;
+  projectId?: string;
+  reference?: string;
 }
 
-export function formatINR(amount: number) {
-  return new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 0,
-  }).format(amount);
+export interface Transaction {
+  id: string;
+  date: string;
+  payer: string;
+  payee: string;
+  amount: number;
+  type: 'rent' | 'maintenance' | 'deposit' | 'sale' | 'refund' | 'other';
+  status: 'matched' | 'unmatched' | 'under-review';
+  notes?: string;
 }
 
-export function formatDate(date: string) {
-  return new Intl.DateTimeFormat("en-IN", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(new Date(date));
-}
 
-export function monthLabel(date: string) {
-  return new Intl.DateTimeFormat("en-IN", { month: "short", timeZone: "UTC" }).format(new Date(date));
+export interface CAApproval {
+  id: string;
+  projectId: string;
+  quarter: string;
+  year: number;
+  draftFigures: {
+    totalCollections: number;
+    totalDeposits: number;
+    totalShortfall: number;
+  };
+  approvedFigures?: {
+    totalCollections: number;
+    totalDeposits: number;
+    totalShortfall: number;
+  };
+  approvedAt?: string;
+  approvedBy?: string;
+  comments?: string;
 }

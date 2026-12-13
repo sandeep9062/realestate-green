@@ -1,0 +1,6 @@
+{
+  "version": 3,
+  "sources": [],
+  "sections": [
+    {"offset": {"line": 3, "column": 0}, "map": {"version":3,"sources":["file:///Users/sandeepsaini/Desktop/Project-saas/real-estate-saaas/src/app/(root)/settings/page.tsx"],"sourcesContent":["import { metadata } from \"next\";\n\nexport const metadata: metadata.Metadata = {\n  title: \"Settings · ProjectLedger\",\n  description: \"Application settings\",\n};\n\nexport default function SettingsPage() {\n  return (\n    <div className=\"p-6\">\n      <h1 className=\"text-2xl font-bold\">Settings</h1>\n      <p className=\"text-muted-foreground\">Application settings here</p>\n    </div>\n  );\n}"],"names":["metadata","title","description","SettingsPage","className"],"mappings":";;;;;;;;AAEO,MAAMA,WAA8B;IACzCC,OAAO;IACPC,aAAa;AACf;AAEe,SAASC;IACtB,qBACE,8OAAC;QAAIC,WAAU;;0BACb,8OAAC;gBAAGA,WAAU;0BAAqB;;;;;;0BACnC,8OAAC;gBAAEA,WAAU;0BAAwB;;;;;;;;;;;;AAG3C"}}]
+}
