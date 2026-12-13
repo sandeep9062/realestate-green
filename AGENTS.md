@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## ProjectLedger architecture
+- Keep deterministic demo records and financial calculations in `src/lib/ledger-data.ts`; this lets a future API replace one service boundary.
+- Keep shared workspace state in a React provider, not a mutable module singleton, so server-rendered requests cannot leak demo edits between visitors.
+- Keep page screens in route files and shared navigation/UI in `src/components` to preserve TanStack file-based routing.
