@@ -297,5 +297,3 @@ export default function HomePage() {
     </div>
   );
 }
-EOF
-echo done
