@@ -208,7 +208,7 @@ function projectEntries(project: LedgerProject, projectIndex: number): LedgerEnt
       account: "separate",
       category: "buyer",
       status: "duplicate",
-      suggestedUnitId: original.suggestedUnitId,
+      ...(original.suggestedUnitId ? { suggestedUnitId: original.suggestedUnitId } : {}),
       confidence: 0.99,
     }, { isDuplicate: true });
   }
