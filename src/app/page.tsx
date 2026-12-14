@@ -22,7 +22,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Navbar } from "@/components/sections/navbar";
-import { Footer } from "@/components/sections/footer";
+import Footer from "@/components/sections/footer";
 import { projects, formatINR } from "@/lib/ledger-data";
 
 export const metadata = {

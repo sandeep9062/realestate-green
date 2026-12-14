@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Building2, Mail, Phone, Twitter, Linkedin, GitHub } from "lucide-react";
+import { Building2, Mail, Phone, Twitter, Linkedin, Github } from "lucide-react";
 
 const productLinks = [
   { name: "Features", href: "#features" },
@@ -48,7 +48,7 @@ export default function Footer() {
               for developers, CAs and auditors.
             </p>
             <div className="flex gap-3">
-              {[Twitter, Linkedin, GitHub].map((Icon) => (
+              {[Twitter, Linkedin, Github].map((Icon) => (
                 <a
                   key={Icon.displayName}
                   href="#"
